@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Todo App | Spring Boot</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(to right, #667eea, #764ba2);
+            margin: 0;
+            padding: 40px;
+        }
+
+        .container {
+            width: 480px;
+            margin: auto;
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 14px;
+            color: #777;
+            margin-bottom: 20px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: #f2f2f2;
+            padding: 10px;
+            border-radius: 8px;
+            width: 30%;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        input {
+            width: 75%;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            padding: 10px 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #5563d6;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin-top: 20px;
+        }
+
+        li {
+            padding: 12px;
+            background: #f5f5f5;
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 6px;
+        }
+
+        li span {
+            cursor: pointer;
+        }
+
+        .completed {
+            text-decoration: line-through;
+            color: gray;
+        }
+
+        .delete-btn {
+            background: #ff4d4d;
+            padding: 5px 8px;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 12px;
+            color: #888;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>📝 Smart Todo App</h1>
+    <p class="subtitle">Manage your daily tasks efficiently</p>
+
+    <div class="stats">
+        <div class="stat-box">Total<br><b id="total">0</b></div>
+        <div class="stat-box">Completed<br><b id="completed">0</b></div>
+        <div class="stat-box">Pending<br><b id="pending">0</b></div>
+    </div>
+
+    <input type="text" id="todoInput" placeholder="Enter a new task">
+    <button onclick="addTodo()">Add Task</button>
+
+    <ul id="todoList"></ul>
+
+    <footer>
+        Frontend: HTML, CSS, JavaScript <br>
+        Backend: Spring Boot REST API
+    </footer>
+</div>
+
+<script>
+    const API_URL = "http://localhost:8080/api/todos";
+
+    async function loadTodos() {
+        const response = await fetch(API_URL);
+        const todos = await response.json();
+
+        const list = document.getElementById("todoList");
+        list.innerHTML = "";
+
+        let completedCount = 0;
+
+        todos.forEach(todo => {
+            if (todo.completed) completedCount++;
+
+            const li = document.createElement("li");
+            li.innerHTML = `
+                <span class="${todo.completed ? 'completed' : ''}"
+                      onclick="toggleTodo(${todo.id}, ${todo.completed})">
+                    ${todo.title}
+                </span>
+                <span class="delete-btn" onclick="deleteTodo(${todo.id})">Delete</span>
+            `;
+            list.appendChild(li);
+        });
+
+        document.getElementById("total").innerText = todos.length;
+        document.getElementById("completed").innerText = completedCount;
+        document.getElementById("pending").innerText = todos.length - completedCount;
+    }
+
+    async function addTodo() {
+        const input = document.getElementById("todoInput");
+        if (input.value.trim() === "") return;
+
+        await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title: input.value, completed: false })
+        });
+
+        input.value = "";
+        loadTodos();
+    }
+
+    async function toggleTodo(id, completed) {
+        await fetch(`${API_URL}/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ completed: !completed })
+        });
+        loadTodos();
+    }
+
+    async function deleteTodo(id) {
+        await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+        loadTodos();
+    }
+
+    loadTodos();
+</script>
+
+</body>
+</html>
